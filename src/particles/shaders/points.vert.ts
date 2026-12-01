@@ -2,11 +2,9 @@ import { NOISE } from "./noise";
 
 export const POINTS_VERT = /* glsl */ `
 uniform float uTime;
-uniform float uMorph;          // 0..1 transition progress between aFrom and aTo (pre-stagger)
-uniform float uStagger;        // 0..0.6 - how spread out particle start times are
+uniform float uMorph;          // 0..1 transition progress between aFrom and aTo
 uniform float uNoiseAmp;       // idle drift (object space, shape radius = 1)
 uniform float uNoiseSpeed;
-uniform float uScatter;        // extra drift at mid-transition
 uniform float uSize;           // CSS px at reference distance
 uniform float uPixelRatio;
 uniform float uRefDistance;    // camera distance to origin
@@ -21,11 +19,9 @@ varying float vShade;
 ${NOISE}
 
 void main() {
-  float start = aRandom.w * uStagger;
-  float t = smoothstep(start, start + (1.0 - uStagger), uMorph);
-  vec3 pos = mix(aFrom, aTo, t);
+  vec3 pos = mix(aFrom, aTo, uMorph);
 
-  float amp = uNoiseAmp + uScatter * sin(3.14159265 * t);
+  float amp = uNoiseAmp;
   if (amp > 0.0001) {
     float tt = uTime * uNoiseSpeed;
     vec3 p = pos * 1.5 + aRandom.xyz * 0.35;

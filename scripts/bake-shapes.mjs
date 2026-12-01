@@ -95,22 +95,6 @@ function normalise(points) {
   for (const p of points) p.divideScalar(radius);
 }
 
-function shufflePermutation(length, seed) {
-  const random = mulberry32(seed);
-  const permutation = Array.from({ length }, (_, i) => i);
-  for (let i = length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [permutation[i], permutation[j]] = [permutation[j], permutation[i]];
-  }
-  return permutation;
-}
-
-/** Sorted by height, then scattered by a fixed permutation: equal rank across shapes, any prefix is a uniform subset. */
-function orderPoints(points, permutation) {
-  const sorted = [...points].sort((a, b) => a.y - b.y || a.x - b.x || a.z - b.z);
-  return permutation.map((index) => sorted[index]);
-}
-
 function quantise(points) {
   const data = new Int16Array(points.length * 3);
   points.forEach((p, i) => {
@@ -132,7 +116,6 @@ async function writeShape(id, bytes) {
 
 async function main() {
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
-  const permutation = shufflePermutation(POINT_COUNT, SEED + 1);
   await mkdir(outDir, { recursive: true });
 
   const urls = {};
@@ -141,7 +124,7 @@ async function main() {
     const triangles = geometry.getAttribute("position").count / 3;
     const points = samplePoints(geometry);
     normalise(points);
-    const bytes = quantise(orderPoints(points, permutation));
+    const bytes = quantise(points);
     urls[id] = await writeShape(id, bytes);
     console.log(`${id.padEnd(7)} ${String(triangles).padStart(8)} triangles -> ${bytes.length} bytes  ${urls[id]}`);
   }

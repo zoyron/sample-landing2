@@ -5,9 +5,6 @@ export interface Segment {
   progress: number;
 }
 
-/** Share of each inter-section scroll during which the shape stays fully formed, at both ends. */
-export const HOLD = 0.2;
-
 /** scrollY at which each section's centre aligns with the viewport centre. Non-decreasing. */
 export function measureAnchors(sectionIds: string[]): number[] {
   const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
@@ -37,9 +34,3 @@ export function locate(anchors: number[], y: number): Segment {
   const span = anchors[i + 1] - anchors[i];
   return { from: i, to: i + 1, progress: span <= 0 ? 1 : clamp01((y - anchors[i]) / span) };
 }
-
-/** Hold-then-morph: 0 while the first shape is held, 1 once the second is held. */
-export const morphAmount = (progress: number) => clamp01((progress - HOLD) / (1 - 2 * HOLD));
-
-/** Smoothstep, used for CPU-side parameter lerps. */
-export const ease = (t: number) => t * t * (3 - 2 * t);

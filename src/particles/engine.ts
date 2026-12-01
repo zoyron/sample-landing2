@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { loadShape } from "./load-shape";
-import { applyMotionPreference, createPointsMaterial } from "./material";
-import { ease, locate, measureAnchors, morphAmount } from "./scroll-map";
+import { createPointsMaterial } from "./material";
+import { locate, measureAnchors } from "./scroll-map";
 import type { EngineOptions, ShapeSpec } from "./types";
 
 const FOV = 35;
@@ -69,7 +69,7 @@ export class ParticleEngine {
     this.geometry.setAttribute("aRandom", new THREE.BufferAttribute(random, 4));
     this.geometry.setDrawRange(0, drawCount);
 
-    const { material, uniforms } = createPointsMaterial(this.reducedMotion);
+    const { material, uniforms } = createPointsMaterial();
     this.material = material;
     this.uniforms = uniforms;
     this.points = new THREE.Points(this.geometry, this.material);
@@ -94,7 +94,6 @@ export class ParticleEngine {
 
   setReducedMotion(value: boolean) {
     this.reducedMotion = value;
-    applyMotionPreference(this.uniforms, value);
   }
 
   dispose() {
@@ -185,16 +184,15 @@ export class ParticleEngine {
         ? scrollY
         : this.smoothY + (scrollY - this.smoothY) * (1 - Math.exp(-SCROLL_DAMPING * dt));
 
-    const { from, to, progress } = locate(this.anchors, this.smoothY);
-    const morph = morphAmount(progress);
-    const e = ease(morph);
+    // Linear morph across the whole scroll between two sections, as in the original design.
+    const { from, to, progress: morph } = locate(this.anchors, this.smoothY);
 
     const a = this.resolveLoaded(from);
     const b = this.resolveLoaded(to);
     this.points.visible = a !== -1 && b !== -1;
     if (this.points.visible) {
       this.bindPair(a, b);
-      this.applyLook(this.options.shapes[from], this.options.shapes[to], from, to, morph, e, dt);
+      this.applyLook(this.options.shapes[from], this.options.shapes[to], from, to, morph, dt);
     }
 
     this.renderer.render(this.scene, this.camera);
@@ -210,27 +208,26 @@ export class ParticleEngine {
     from: number,
     to: number,
     morph: number,
-    e: number,
     dt: number,
   ) {
     const u = this.uniforms;
     u.uTime.value = this.time;
     u.uMorph.value = morph;
-    u.uSize.value = lerp(shapeFrom.size, shapeTo.size, e);
-    u.uSoftness.value = lerp(shapeFrom.softness, shapeTo.softness, e);
-    u.uOpacity.value = lerp(shapeFrom.opacity, shapeTo.opacity, e);
-    u.uNoiseAmp.value = this.reducedMotion ? 0 : lerp(shapeFrom.noiseAmp, shapeTo.noiseAmp, e);
-    u.uNoiseSpeed.value = lerp(shapeFrom.noiseSpeed, shapeTo.noiseSpeed, e);
-    u.uColor.value.lerpColors(this.colors[from], this.colors[to], e);
+    u.uSize.value = lerp(shapeFrom.size, shapeTo.size, morph);
+    u.uSoftness.value = lerp(shapeFrom.softness, shapeTo.softness, morph);
+    u.uOpacity.value = lerp(shapeFrom.opacity, shapeTo.opacity, morph);
+    u.uNoiseAmp.value = this.reducedMotion ? 0 : lerp(shapeFrom.noiseAmp, shapeTo.noiseAmp, morph);
+    u.uNoiseSpeed.value = lerp(shapeFrom.noiseSpeed, shapeTo.noiseSpeed, morph);
+    u.uColor.value.lerpColors(this.colors[from], this.colors[to], morph);
 
-    this.spinAngle += (this.reducedMotion ? 0 : lerp(shapeFrom.spin, shapeTo.spin, e)) * dt;
+    this.spinAngle += (this.reducedMotion ? 0 : lerp(shapeFrom.spin, shapeTo.spin, morph)) * dt;
     this.points.rotation.set(
-      lerp(shapeFrom.rotation[0], shapeTo.rotation[0], e),
-      lerp(shapeFrom.rotation[1], shapeTo.rotation[1], e) + this.spinAngle,
-      lerp(shapeFrom.rotation[2], shapeTo.rotation[2], e),
+      lerp(shapeFrom.rotation[0], shapeTo.rotation[0], morph),
+      lerp(shapeFrom.rotation[1], shapeTo.rotation[1], morph) + this.spinAngle,
+      lerp(shapeFrom.rotation[2], shapeTo.rotation[2], morph),
     );
 
-    const scale = this.baseRadiusWorld * lerp(shapeFrom.radius, shapeTo.radius, e);
+    const scale = this.baseRadiusWorld * lerp(shapeFrom.radius, shapeTo.radius, morph);
     this.points.scale.setScalar(scale);
     u.uDepth.value.set(CAMERA_Z - scale, CAMERA_Z + scale);
     u.uRefDistance.value = CAMERA_Z;

@@ -32,16 +32,13 @@ src/app/                layout, page, favicon, Open Graph image
 
 ### Bake pipeline
 
-`npm run bake` reads each source model with glTF-Transform, merges its triangles in world space, samples 50 000 points evenly over the surface with a seeded random generator, and normalises them into a unit sphere. Points are sorted by height and then scattered by one fixed permutation shared by every shape, which gives two properties:
-
-- particle `k` has the same height rank in every shape, so morphs flow top-to-top and bottom-to-bottom instead of mixing randomly;
-- any prefix of a file is a uniform random subset, so low-power devices simply draw fewer points.
+`npm run bake` reads each source model with glTF-Transform, merges its triangles in world space, samples 50 000 points evenly over the surface with a seeded random generator, and normalises them into a unit sphere. Points are kept in sampling order, so any prefix of a file is a uniform random subset (low-power devices simply draw fewer points), and particle `k` in one shape has no spatial relation to particle `k` in the next, which gives the morph its dissolve-and-re-form look.
 
 Output is quantised to Int16 (300 000 bytes per shape) and written as `public/shapes/<id>.<hash>.bin`. The baker is deterministic, so unchanged inputs produce unchanged hashes. Filenames are content-hashed and served with `immutable` caching.
 
 ### Scroll mapping
 
-`src/particles/scroll-map.ts` measures each section's anchor (the scroll position that centres it in the viewport) and finds the pair of neighbouring sections the user is between. Morphing is hold-then-morph: a shape stays fully formed for the first and last 20 % of the distance between two anchors and morphs in the middle, so it is never a shapeless cloud while text is being read. Sections can be any height.
+`src/particles/scroll-map.ts` measures each section's anchor (the scroll position that centres it in the viewport) and finds the pair of neighbouring sections the user is between. The morph is linear across the whole distance between two anchors: every particle moves in a straight line from its position in one shape to its position in the next, all in step. Sections can be any height.
 
 ### Stage frame
 
