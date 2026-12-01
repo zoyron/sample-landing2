@@ -1,4 +1,3 @@
-import React from "react";
 import { cn } from "@/lib/utils";
 
 interface ContainerProps {
@@ -6,10 +5,7 @@ interface ContainerProps {
   className?: string;
 }
 
-export default function Container({ children, className }: ContainerProps) {
-  return (
-    <div className={cn("max-w-7xl mx-auto px-4 sm:px-6 lg:px-8", className)}>
-      {children}
-    </div>
-  );
+/** Single source of horizontal rhythm; on lg+ it leaves room for the scroll rail. */
+export function Container({ className, children }: ContainerProps) {
+  return <div className={cn("mx-auto w-full max-w-7xl px-6 md:px-12 lg:pl-24", className)}>{children}</div>;
 }

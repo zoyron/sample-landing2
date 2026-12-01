@@ -1,10 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  content: [
-    './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
-    './src/components/**/*.{js,ts,jsx,tsx,mdx}',
-    './src/app/**/*.{js,ts,jsx,tsx,mdx}',
-  ],
+  content: ['./src/**/*.{js,ts,jsx,tsx,mdx}'],
   theme: {
     extend: {
       colors: {
@@ -18,8 +14,7 @@ module.exports = {
         },
         cream: {
           DEFAULT: '#f5f0e8',
-          muted: '#9a9188',
-          subtle: 'rgba(245, 240, 232, 0.6)',
+          muted: '#a69d92',
         },
       },
       fontFamily: {
@@ -27,8 +22,7 @@ module.exports = {
         sans: ['var(--font-dm-sans)', 'DM Sans', 'sans-serif'],
       },
       animation: {
-        'spin-slow': 'spin 20s linear infinite',
-        'fade-up': 'fade-up 0.8s ease-out forwards',
+        'fade-up': 'fade-up 0.9s cubic-bezier(0.23, 1, 0.32, 1) both',
       },
       keyframes: {
         'fade-up': {
@@ -38,7 +32,4 @@ module.exports = {
       },
     },
   },
-  plugins: [
-    require('tailwindcss-animate'),
-  ],
 }
